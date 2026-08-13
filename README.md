@@ -2,7 +2,7 @@
 
 給 Claude 用的技能：讓 AI 用台灣人的繁體中文講話，並且把已經寫好的文字清掉 AI 味。
 
-Claude Code、Claude Desktop、claude.ai 網頁版都能用。
+Claude Code、claude.ai 網頁版與桌面版、ChatGPT Codex、ChatGPT 一般聊天都能用。
 
 只做兩種語言：**台灣繁體中文**和**英文**。不支援簡體中文場景。
 
@@ -89,6 +89,18 @@ Free / Pro / Max 都能用。上傳的技能只屬於你自己的帳號。
 
 裝好之後在對話裡說「開啟我是人」就會載入——Claude 是用語意比對 description，
 不是關鍵字比對，所以講法不用一字不差。
+
+### ChatGPT 一般聊天（貼上就好）
+
+ChatGPT 的一般對話沒有 skill 系統，所以這裡把語態合約壓成可以直接貼的一段話：
+
+| 檔案 | 貼到哪 | 長度 |
+|---|---|---|
+| [`prompts/chatgpt-custom-instructions.md`](prompts/chatgpt-custom-instructions.md) | 設定 → 個人化 → 自訂指令 | 約 600 字，塞得進去 |
+| [`prompts/chatgpt-project.md`](prompts/chatgpt-project.md) | 專案指示欄，或自訂 GPT 的 Instructions | 約 1,600 字，含編輯模式的保真規則 |
+
+貼完之後每一段新對話都會生效，不用再手動開啟。要臨時關掉就跟它說
+「這一則不用照規則」。
 
 ---
 
