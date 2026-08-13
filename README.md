@@ -60,19 +60,35 @@ Codex 使用者把 `.claude` 換成 `.codex`。裝好開一個新的 session，�
 
 ### claude.ai 網頁版 / 桌面版（上傳 zip）
 
-在專案根目錄打包，`SKILL.md` 必須在 zip 的最上層：
+打包時**最上層必須是 `im-human/` 這層資料夾**，不能把 `SKILL.md` 直接丟在 zip 根目錄，
+否則上傳會失敗。在技能資料夾的上一層執行：
 
 ```bash
-zip -r im-human.zip SKILL.md README.md LICENSE references scripts agents -x "*/__pycache__/*"
+zip -r im-human.zip im-human -x "*/__pycache__/*" "*/_archive/*"
 ```
 
 Windows PowerShell：
 
 ```powershell
-Compress-Archive -Path SKILL.md,README.md,LICENSE,references,scripts,agents -DestinationPath im-human.zip -Force
+Compress-Archive -Path im-human -DestinationPath im-human.zip -Force
 ```
 
-然後到 claude.ai 的設定裡找到技能（Skills / Capabilities）那一區上傳。之後在對話裡說「開啟我是人」就會載入。
+正確的結構長這樣：
+
+```
+im-human.zip
+└── im-human/
+    ├── SKILL.md
+    ├── references/
+    └── scripts/
+```
+
+到 [claude.ai 的 Customize → Skills](https://claude.ai/customize/skills) 上傳，
+Free / Pro / Max 都能用。上傳的技能只屬於你自己的帳號。
+這個功能需要開啟程式碼執行（code execution）。
+
+裝好之後在對話裡說「開啟我是人」就會載入——Claude 是用語意比對 description，
+不是關鍵字比對，所以講法不用一字不差。
 
 ---
 
