@@ -1,0 +1,10 @@
+# Python
+__pycache__/
+*.pyc
+
+# 已封存、不再路由的簡體中文模組（本技能只做台灣繁中與英文）
+references/_archive/
+
+# OS
+.DS_Store
+Thumbs.db
