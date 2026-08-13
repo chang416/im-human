@@ -1,4 +1,4 @@
 interface:
-  display_name: "我是人"
-  short_description: "台灣繁中＋英文雙模式：語態控制（AI 講話像台灣人）與去 AI 味保真編輯"
+  display_name: "im-human"
+  short_description: "台灣繁中＋英文：語態控制（AI 講話像台灣人）與去 AI 味保真編輯"
   default_prompt: "請用「我是人」。要嘛開啟語態模式讓你之後都用台灣人的繁體中文（英文則像母語者）講話，要嘛把我給的文字保留事實與作者聲音、清掉 AI 套路。"

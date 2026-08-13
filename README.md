@@ -1,8 +1,12 @@
-# 我是人
+# im-human
 
-給 Claude Code / Codex 用的技能：讓 AI 用台灣人的繁體中文講話，並且把已經寫好的文字清掉 AI 味。
+給 Claude 用的技能：讓 AI 用台灣人的繁體中文講話，並且把已經寫好的文字清掉 AI 味。
+
+Claude Code、Claude Desktop、claude.ai 網頁版都能用。
 
 只做兩種語言：**台灣繁體中文**和**英文**。不支援簡體中文場景。
+
+中文觸發詞是「我是人」——說「開啟我是人」就會啟動。
 
 ---
 
@@ -38,21 +42,37 @@
 
 ## 安裝
 
+### Claude Code / Codex（本機資料夾）
+
 **macOS / Linux**
 
 ```bash
-git clone https://github.com/chang416/im-human.git "$HOME/.claude/skills/我是人"
+git clone https://github.com/chang416/im-human.git "$HOME/.claude/skills/im-human"
 ```
 
 **Windows（PowerShell）**
 
 ```powershell
-git clone https://github.com/chang416/im-human.git "$env:USERPROFILE\.claude\skills\我是人"
+git clone https://github.com/chang416/im-human.git "$env:USERPROFILE\.claude\skills\im-human"
 ```
 
-Codex 使用者把路徑換成 `~/.codex/skills/我是人`。
+Codex 使用者把 `.claude` 換成 `.codex`。裝好開一個新的 session，打 `/im-human` 或直接說「開啟我是人」。
 
-裝好之後開新的 session，打 `/我是人` 或直接說「開啟我是人」就會載入。
+### claude.ai 網頁版 / 桌面版（上傳 zip）
+
+在專案根目錄打包，`SKILL.md` 必須在 zip 的最上層：
+
+```bash
+zip -r im-human.zip SKILL.md README.md LICENSE references scripts agents -x "*/__pycache__/*"
+```
+
+Windows PowerShell：
+
+```powershell
+Compress-Archive -Path SKILL.md,README.md,LICENSE,references,scripts,agents -DestinationPath im-human.zip -Force
+```
+
+然後到 claude.ai 的設定裡找到技能（Skills / Capabilities）那一區上傳。之後在對話裡說「開啟我是人」就會載入。
 
 ---
 
@@ -106,13 +126,15 @@ agents/openai.yaml                Codex / OpenAI agent 介面設定
 
 ## English
 
-A Claude Code / Codex skill that does two things: force the assistant to write like an actual Taiwanese person in Traditional Chinese (and like a native speaker in English), and strip AI-flavored patterns out of existing text without touching the facts.
+A Claude skill that does two things: force the assistant to write like an actual Taiwanese person in Traditional Chinese (and like a native speaker in English), and strip AI-flavored patterns out of existing text without touching the facts.
 
-Two modes: **voice mode** governs every line the assistant writes from the moment you turn it on; **edit mode** rewrites text you hand it. The banned-phrase contract covers both languages, and `scripts/audit_ai_flavor.py` runs offline as a regression check.
+Two modes. **Voice mode** governs every line the assistant writes from the moment you turn it on. **Edit mode** rewrites text you hand it, with a hard no-invention rule: it will never add a number, source, or anecdote you did not supply.
+
+The banned-phrase contract covers both languages, and `scripts/audit_ai_flavor.py` runs offline as a regression check with no API key.
 
 It will not help you beat AI detectors. That is a design decision, not an oversight.
 
-MIT licensed.
+Works in Claude Code, Claude Desktop and claude.ai. MIT licensed.
 
 ---
 
