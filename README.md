@@ -80,6 +80,7 @@ im-human.zip
 └── im-human/
     ├── SKILL.md
     ├── references/
+    ├── prompts/
     └── scripts/
 ```
 
@@ -144,6 +145,7 @@ python scripts/audit_ai_flavor.py 你的文章.md
 SKILL.md                          行為合約的單一來源
 references/tw/                    台灣繁中：38 種 AI 痕跡、詞彙對照、場景、保護清單
 references/bilingual/             英文與中英混排：禁詞分級、保護區段、場景包
+prompts/                          ChatGPT 一般聊天用的貼上版（自訂指令／專案指示）
 scripts/audit_ai_flavor.py        離線掃描器
 agents/openai.yaml                Codex / OpenAI agent 介面設定
 ```
@@ -162,7 +164,7 @@ The banned-phrase contract covers both languages, and `scripts/audit_ai_flavor.p
 
 It will not help you beat AI detectors. That is a design decision, not an oversight.
 
-Works in Claude Code, Claude Desktop and claude.ai. MIT licensed.
+Works in Claude Code, claude.ai, and ChatGPT Codex. For plain ChatGPT chat, which has no skill system, `prompts/` ships paste-ready versions for custom instructions and project instructions. MIT licensed.
 
 ---
 
