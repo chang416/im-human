@@ -8,6 +8,8 @@ Claude Code、claude.ai 網頁版與桌面版、ChatGPT Codex、ChatGPT 一般�
 
 中文觸發詞是「我是人」——說「開啟我是人」就會啟動。
 
+*27.7 秒的介紹片：[docs/promo.mp4](docs/promo.mp4)*
+
 ---
 
 ## 兩個模式
