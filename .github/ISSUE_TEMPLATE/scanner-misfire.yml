@@ -1,0 +1,32 @@
+name: 掃描器誤判 / Scanner false positive or miss
+description: audit_ai_flavor.py 抓錯或沒抓到 / The scanner flagged good text or missed AI-flavored text
+labels: ["scanner"]
+body:
+  - type: dropdown
+    id: kind
+    attributes:
+      label: 類型 / Kind
+      options:
+        - 誤殺（正常句子被抓）/ False positive
+        - 漏抓（AI 味句子沒被抓）/ Missed pattern
+    validations:
+      required: true
+  - type: textarea
+    id: text
+    attributes:
+      label: 原句 / Exact text
+      description: 貼出觸發問題的完整句子 / Paste the full sentence
+      render: markdown
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: 掃描器輸出 / Scanner output
+      description: "`python scripts/audit_ai_flavor.py --json -` 的結果"
+      render: json
+  - type: input
+    id: version
+    attributes:
+      label: 版本 / Version
+      description: "`python scripts/audit_ai_flavor.py --version`"

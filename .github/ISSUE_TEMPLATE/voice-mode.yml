@@ -1,0 +1,26 @@
+name: 語態模式問題 / Voice-mode output problem
+description: 開啟我是人之後，AI 還是講出不該講的話 / The assistant broke the voice contract
+labels: ["voice-mode"]
+body:
+  - type: dropdown
+    id: platform
+    attributes:
+      label: 平台 / Platform
+      options: [Claude Code, claude.ai, Codex, ChatGPT, Other]
+    validations:
+      required: true
+  - type: input
+    id: model
+    attributes:
+      label: 模型 / Model
+  - type: textarea
+    id: output
+    attributes:
+      label: AI 的原始輸出 / Raw assistant output
+      render: markdown
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 你預期怎麼講 / What a person would have written

@@ -13,6 +13,10 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
+__version__ = "1.0.0"
+
+TEXT_SUFFIXES = {".md", ".markdown", ".txt", ".mdx", ".rst"}
+
 if hasattr(sys.stdout, "reconfigure"):  # Windows 主控台預設非 UTF-8
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
@@ -54,6 +58,19 @@ RULES = [
         re.compile(
             r"真正.{0,24}(?:的是|在於|在于|決定|决定|重要|打動|打动|改變|改变)"
             r"|本質上|本质上|核心在於|核心在于|底層邏輯|底层逻辑"
+        ),
+    ),
+    Rule(
+        "assistant_opener_closer",
+        "AI 開場白／客套收尾",
+        3,
+        re.compile(
+            r"(?:這|这)是(?:一個|一个)?(?:很|非常)?好的?問題|(?:這|这)(?:個|个)問題問得(?:很|非常)?好"
+            r"|^(?:好問題|好问题|當然|当然|沒問題|没问题|好的)[！!，,]"
+            r"|很高興(?:為|为|能)?(?:你|您)(?:解答|服務|服务|說明|说明)"
+            r"|(?:如果|若)(?:你|您)(?:還有|还有)(?:其他|任何)(?:問題|问题|疑問|疑问)"
+            r"|(?:歡迎|欢迎)(?:隨時|随时)(?:提問|提问|詢問|询问|告訴我|告诉我)",
+            re.MULTILINE,
         ),
     ),
     Rule(
@@ -209,7 +226,10 @@ RULES = [
             r"|in today'?s (?:fast-paced |digital |ever-changing )?world"
             r"|at the end of the day|let'?s dive in|let'?s delve"
             r"|in conclusion|i hope this helps|great question"
+            r"|feel free to (?:ask|reach out)"
             r"|here'?s the thing|let that sink in)\b"
+            r"|^\s*(?:certainly|absolutely|of course)!",
+            re.MULTILINE,
         ),
     ),
     Rule(
@@ -250,7 +270,56 @@ def excerpt(text: str, start: int, end: int) -> str:
     return text[left:right].replace("\n", "\\n")
 
 
-def audit_text(text: str) -> dict:
+_FENCE = re.compile(r"^[ \t]*(```|~~~)")
+_IGNORE_OFF = re.compile(r"<!--\s*im-human:\s*(?:off|ignore-start)\s*-->")
+_IGNORE_ON = re.compile(r"<!--\s*im-human:\s*(?:on|ignore-end)\s*-->")
+_INLINE_CODE = re.compile(r"`[^`\n]+`")
+_URL = re.compile(r"https?://\S+")
+
+
+def _blank(segment: str) -> str:
+    """Replace every non-newline character with a space so offsets and line numbers survive."""
+    return re.sub(r"[^\n]", " ", segment)
+
+
+def mask_protected(text: str) -> str:
+    """Hide spans the skill never rewrites: fenced code, inline code, URLs and
+    regions wrapped in <!-- im-human: off --> ... <!-- im-human: on -->.
+
+    The returned string has the same length and line structure as the input.
+    """
+    out_lines = []
+    in_fence: str | None = None
+    ignoring = False
+    for line in text.split("\n"):
+        fence = _FENCE.match(line)
+        if in_fence is not None:
+            out_lines.append(_blank(line))
+            if fence and fence.group(1) == in_fence:
+                in_fence = None
+            continue
+        if fence:
+            in_fence = fence.group(1)
+            out_lines.append(_blank(line))
+            continue
+        if ignoring:
+            if _IGNORE_ON.search(line):
+                ignoring = False
+            out_lines.append(_blank(line))
+            continue
+        if _IGNORE_OFF.search(line):
+            ignoring = not _IGNORE_ON.search(line)
+            out_lines.append(_blank(line))
+            continue
+        line = _INLINE_CODE.sub(lambda m: _blank(m.group(0)), line)
+        line = _URL.sub(lambda m: _blank(m.group(0)), line)
+        out_lines.append(line)
+    return "\n".join(out_lines)
+
+
+def audit_text(text: str, *, mask: bool = True) -> dict:
+    if mask:
+        text = mask_protected(text)
     findings = []
 
     for rule in RULES:
@@ -408,22 +477,50 @@ def audit_shape(text: str) -> list[dict]:
     return findings
 
 
+def iter_inputs(raw_paths: list[str]):
+    """Yield (label, text) for every requested input, expanding directories."""
+    for raw_path in raw_paths:
+        if raw_path == "-":
+            # Decode explicitly: Windows consoles default stdin to a legacy code page (e.g. cp950).
+            yield "<stdin>", sys.stdin.buffer.read().decode("utf-8", errors="replace")
+            continue
+        path = Path(raw_path)
+        if path.is_dir():
+            files = sorted(
+                p for p in path.rglob("*")
+                if p.is_file() and p.suffix.lower() in TEXT_SUFFIXES
+                and not any(part.startswith(".") or part == "node_modules" for part in p.parts)
+            )
+            for file in files:
+                yield str(file), file.read_text(encoding="utf-8", errors="replace")
+            continue
+        yield str(path), path.read_text(encoding="utf-8", errors="replace")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(
         description="Audit Traditional-Chinese (and English) text for common AI-flavor shells."
     )
-    parser.add_argument("paths", nargs="+", help="Markdown or text files to audit")
+    parser.add_argument(
+        "paths",
+        nargs="+",
+        help="Files or directories to audit (directories are searched for .md/.txt/.mdx/.rst); use - for stdin",
+    )
     parser.add_argument("--json", action="store_true", help="Emit machine-readable JSON")
     parser.add_argument("--fail-on-review", action="store_true", help="Exit 1 if any file needs review")
+    parser.add_argument(
+        "--no-mask",
+        action="store_true",
+        help="Also scan fenced code, inline code, URLs and <!-- im-human: off --> regions",
+    )
+    parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     args = parser.parse_args()
 
     results = {}
     failed = False
-    for raw_path in args.paths:
-        path = Path(raw_path)
-        text = path.read_text(encoding="utf-8")
-        result = audit_text(text)
-        results[str(path)] = result
+    for label, text in iter_inputs(args.paths):
+        result = audit_text(text, mask=not args.no_mask)
+        results[label] = result
         failed = failed or result["status"] != "pass"
 
     if args.json:

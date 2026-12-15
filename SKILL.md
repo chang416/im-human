@@ -152,7 +152,7 @@ description: |-
 
 - 台灣繁中：`references/tw/patterns.md`（38 種痕跡＋誤殺邊界）、`references/tw/taiwan-localization.md`（詞彙對照）、`references/tw/protected-list.md`、`references/tw/scenes.md`、`references/tw/humanize.md`、`references/tw/examples.md`
 - 英文／混排：`references/bilingual/phrases-en.md`（禁詞分級）、`references/bilingual/protected-spans.md`、`references/bilingual/positive-style.md`、`references/bilingual/operation-manual.md`、`references/bilingual/scene-packs.md`、`references/bilingual/examples.md`
-- 簡中模組已封存於 `references/_archive/zh-simplified/`，不再路由。
+- 簡中模組已經從發行版移除，不再路由。
 - ChatGPT 一般聊天（沒有 skill 系統）：`prompts/chatgpt-custom-instructions.md`
   是壓縮成自訂指令的短版，`prompts/chatgpt-project.md` 是專案／自訂 GPT 用的完整版。
   使用者問「ChatGPT 怎麼用」時把對應那份給他複製。

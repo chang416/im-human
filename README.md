@@ -1,5 +1,11 @@
 # im-human
 
+[![CI](https://github.com/chang416/im-human/actions/workflows/ci.yml/badge.svg)](https://github.com/chang416/im-human/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/chang416/im-human)](https://github.com/chang416/im-human/releases)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
+*English: an agent skill for Codex, Claude Code and ChatGPT that makes the assistant write natural Taiwan Traditional Chinese (and native-sounding English), plus an offline scanner and GitHub Action that flag AI-flavored prose. [Details below](#english).*
+
 給 Claude 用的技能：讓 AI 用台灣人的繁體中文講話，並且把已經寫好的文字清掉 AI 味。
 
 Claude Code、claude.ai 網頁版與桌面版、ChatGPT Codex、ChatGPT 一般聊天都能用。
@@ -62,7 +68,9 @@ Codex 使用者把 `.claude` 換成 `.codex`。裝好開一個新的 session，�
 
 ### claude.ai 網頁版 / 桌面版（上傳 zip）
 
-打包時**最上層必須是 `im-human/` 這層資料夾**，不能把 `SKILL.md` 直接丟在 zip 根目錄，
+最省事的做法：到 [Releases](https://github.com/chang416/im-human/releases/latest) 下載 `im-human.zip`，結構已經打包好，直接上傳。
+
+要自己打包的話，在 repo 裡跑 `bash scripts/package.sh`，或照下面手動做。打包時**最上層必須是 `im-human/` 這層資料夾**，不能把 `SKILL.md` 直接丟在 zip 根目錄，
 否則上傳會失敗。在技能資料夾的上一層執行：
 
 ```bash
@@ -126,7 +134,29 @@ python scripts/audit_ai_flavor.py 你的文章.md
   L3 [抽象包裝詞堆疊] 賦能
 ```
 
-`--json` 給機器讀，`--fail-on-review` 讓它在 CI 裡擋下有問題的稿子。
+`--json` 給機器讀，`--fail-on-review` 讓它在 CI 裡擋下有問題的稿子。可以直接丟資料夾，也可以用 `-` 從 stdin 讀。
+
+fenced code、行內 code、URL 預設不掃，跟技能本身「程式碼不受影響」的規則一致。引用別人原話或示範禁詞的段落，用註解包起來就會略過：
+
+```markdown
+<!-- im-human: off -->
+這段是反例：本質上、賦能、打造。
+<!-- im-human: on -->
+```
+
+### 在 GitHub Actions 裡用
+
+文件 repo、部落格、產品文案都可以在 PR 階段先掃一次：
+
+```yaml
+- uses: actions/checkout@v4
+- uses: chang416/im-human@v1
+  with:
+    paths: docs content/posts
+    fail-on-review: "true"
+```
+
+不需要 API 金鑰，也不會把文字送到任何地方。
 
 **掃描結果只是提示，不是判決。** 引用別人的原話、技術術語、禁詞表本身被掃到都是預期中的誤殺，人看過放行就好。
 
@@ -149,7 +179,10 @@ references/tw/                    台灣繁中：38 種 AI 痕跡、詞彙對照
 references/bilingual/             英文與中英混排：禁詞分級、保護區段、場景包
 prompts/                          ChatGPT 一般聊天用的貼上版（自訂指令／專案指示）
 scripts/audit_ai_flavor.py        離線掃描器
+scripts/package.sh                打包 claude.ai 上傳用的 zip
 agents/openai.yaml                Codex / OpenAI agent 介面設定
+action.yml                        GitHub Action
+tests/                            掃描器與技能結構的測試
 ```
 
 `references/tw/patterns.md` 那份 38 種痕跡清單，整理自[中文維基百科「AI生成文的特徵」](https://zh.wikipedia.org/zh-tw/Wikipedia:AI生成文的特徵)、朱宥勳的「AI腔」句型分析，以及英文維基的 Signs of AI writing，範例全部針對台灣的內容創作與辦公場景重寫。每一種痕跡都附「誤殺邊界」，因為問題從來不是句型本身，是密度，以及底下有沒有東西撐著。
@@ -157,6 +190,8 @@ agents/openai.yaml                Codex / OpenAI agent 介面設定
 ---
 
 ## English
+
+<a id="english"></a>
 
 A Claude skill that does two things: force the assistant to write like an actual Taiwanese person in Traditional Chinese (and like a native speaker in English), and strip AI-flavored patterns out of existing text without touching the facts.
 
@@ -168,7 +203,24 @@ It will not help you beat AI detectors. That is a design decision, not an oversi
 
 Works in Claude Code, claude.ai, and ChatGPT Codex. For plain ChatGPT chat, which has no skill system, `prompts/` ships paste-ready versions for custom instructions and project instructions. MIT licensed.
 
+Install for Codex: `git clone https://github.com/chang416/im-human.git ~/.codex/skills/im-human`. For claude.ai, download `im-human.zip` from the latest release.
+
+Use the scanner in CI:
+
+```yaml
+- uses: chang416/im-human@v1
+  with:
+    paths: docs
+    fail-on-review: "true"
+```
+
+Bug reports and PRs are welcome; see [CONTRIBUTING.md](CONTRIBUTING.md).
+
 ---
+
+## 參與貢獻
+
+掃描器誤殺、漏抓、台灣用語對照有錯，都歡迎開 issue 或 PR，細節見 [CONTRIBUTING.md](CONTRIBUTING.md)。改版紀錄在 [CHANGELOG.md](CHANGELOG.md)。
 
 ## 授權
 

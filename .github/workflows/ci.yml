@@ -1,0 +1,60 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        python: ["3.10", "3.13"]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m pip install --upgrade pytest
+      - run: python -m pytest -q
+
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build claude.ai upload zip
+        run: bash scripts/package.sh dist
+      - name: Verify zip layout
+        run: |
+          unzip -l dist/im-human.zip | grep -q " im-human/SKILL.md$"
+          if unzip -l dist/im-human.zip | grep -qE " im-human/(tests|\.github)/"; then exit 1; fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: im-human-skill
+          path: dist/im-human.zip
+
+  self-test-action:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Action passes on clean text
+        uses: ./
+        with:
+          paths: tests/fixtures/clean.md
+          fail-on-review: "true"
+      - name: Action flags AI-flavored text
+        id: flagged
+        continue-on-error: true
+        uses: ./
+        with:
+          paths: tests/fixtures/flagged.md
+          fail-on-review: "true"
+      - name: Expect the flagged run to fail
+        if: steps.flagged.outcome != 'failure'
+        run: exit 1

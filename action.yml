@@ -1,0 +1,35 @@
+name: "im-human AI-flavor audit"
+description: "Flag AI-flavored writing (Taiwan Traditional Chinese and English) in Markdown and text files. Offline, no API key."
+author: "chang416"
+branding:
+  icon: "feather"
+  color: "gray-dark"
+inputs:
+  paths:
+    description: "Space-separated files or directories to audit."
+    required: false
+    default: "."
+  fail-on-review:
+    description: "Fail the step when any file needs review."
+    required: false
+    default: "false"
+  python-version:
+    description: "Python version used to run the scanner."
+    required: false
+    default: "3.12"
+runs:
+  using: "composite"
+  steps:
+    - uses: actions/setup-python@v5
+      with:
+        python-version: ${{ inputs.python-version }}
+    - name: Run audit
+      shell: bash
+      env:
+        IM_HUMAN_PATHS: ${{ inputs.paths }}
+        IM_HUMAN_FAIL: ${{ inputs.fail-on-review }}
+      run: |
+        args=()
+        if [ "$IM_HUMAN_FAIL" = "true" ]; then args+=(--fail-on-review); fi
+        # shellcheck disable=SC2086
+        python "$GITHUB_ACTION_PATH/scripts/audit_ai_flavor.py" "${args[@]}" $IM_HUMAN_PATHS
