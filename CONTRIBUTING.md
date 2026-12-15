@@ -34,3 +34,7 @@ python -m pytest -q
 ## 範圍
 
 只做台灣繁體中文和英文。簡體中文、翻譯、規避 AI 偵測器的需求不會收。
+
+## 自動審查
+
+開 PR 之後，CI 會跑測試；維護者設定好 `OPENAI_API_KEY` 時，[Codex](https://github.com/openai/codex-action) 也會依照 `AGENTS.md` 的規則先做一輪審查，結果留在 PR 留言。它只是第一道檢查，最後由維護者決定。

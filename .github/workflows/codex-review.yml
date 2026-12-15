@@ -1,0 +1,95 @@
+name: Codex PR review
+
+# Automated first-pass review of pull requests with OpenAI Codex
+# (https://github.com/openai/codex-action). Codex also reads AGENTS.md in this
+# repository for project-specific rules.
+#
+# Runs only when the OPENAI_API_KEY repository secret is set, and only for pull
+# requests opened by the owner or collaborators. The PR title and body are not
+# passed to Codex, so text in a pull request cannot inject instructions.
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: codex-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    outputs:
+      enabled: ${{ steps.check.outputs.enabled }}
+    steps:
+      - id: check
+        env:
+          HAS_KEY: ${{ secrets.OPENAI_API_KEY != '' }}
+          ASSOCIATION: ${{ github.event.pull_request.author_association }}
+          DRAFT: ${{ github.event.pull_request.draft }}
+        run: |
+          enabled=false
+          case "$ASSOCIATION" in OWNER|MEMBER|COLLABORATOR) trusted=true ;; *) trusted=false ;; esac
+          if [ "$HAS_KEY" = "true" ] && [ "$trusted" = "true" ] && [ "$DRAFT" != "true" ]; then enabled=true; fi
+          echo "enabled=$enabled" >> "$GITHUB_OUTPUT"
+          echo "Codex review enabled: $enabled (key=$HAS_KEY, author=$ASSOCIATION, draft=$DRAFT)"
+
+  codex:
+    needs: gate
+    if: needs.gate.outputs.enabled == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      final_message: ${{ steps.run_codex.outputs.final-message }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: refs/pull/${{ github.event.pull_request.number }}/merge
+          persist-credentials: false
+
+      - name: Fetch base and head refs
+        env:
+          PR_BASE_REF: ${{ github.event.pull_request.base.ref }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: git fetch --no-tags origin "$PR_BASE_REF" "+refs/pull/$PR_NUMBER/head"
+
+      - name: Run Codex
+        id: run_codex
+        uses: openai/codex-action@v1
+        with:
+          openai-api-key: ${{ secrets.OPENAI_API_KEY }}
+          permission-profile: ":workspace"
+          prompt: |
+            You are reviewing pull request #${{ github.event.pull_request.number }} in ${{ github.repository }}.
+            Follow the rules in AGENTS.md at the repository root.
+
+            Review ONLY the changes introduced by this pull request:
+              git diff ${{ github.event.pull_request.base.sha }}...${{ github.event.pull_request.head.sha }}
+
+            Report correctness bugs, cross-platform problems (Windows, macOS, Linux),
+            missing tests for changed behavior, and security issues. Cite file and line.
+            Skip style nitpicks. If you find nothing worth changing, say so in one line.
+
+  post:
+    needs: codex
+    if: needs.codex.outputs.final_message != ''
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+      issues: write
+    steps:
+      - uses: actions/github-script@v7
+        env:
+          CODEX_FINAL_MESSAGE: ${{ needs.codex.outputs.final_message }}
+        with:
+          script: |
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.payload.pull_request.number,
+              body: `**Codex review**\n\n${process.env.CODEX_FINAL_MESSAGE}`,
+            });
